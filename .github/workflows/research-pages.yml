@@ -8,28 +8,36 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: research-pages
   cancel-in-progress: false
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare and validate static site
+        run: |
+          set -euo pipefail
+          test -s research-site/index.html
+          mkdir -p _site/research
+          cp -R research-site/. _site/research/
+          printf '%s\n' '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=research/"><title>EduPredict</title><a href="research/">Pesquisa EduPredict</a></html>' > _site/index.html
+          test -s _site/research/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - name: Prepare static site
-        run: |
-          mkdir -p _site/research
-          cp -R research-site/. _site/research/
-          printf '%s\n' '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=research/"><title>EduPredict</title><a href="research/">Pesquisa EduPredict</a></html>' > _site/index.html
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - name: Deploy
+      - name: Deploy static site
         id: deployment
         uses: actions/deploy-pages@v4
