@@ -70,7 +70,7 @@ function startTrace(){
 }
 function assembleInterface(onFinish){
  const duration=2600;
- if(location.hash||reducedMotion.matches||document.hidden||window.scrollY>20){onFinish();return}
+ if(reducedMotion.matches||document.hidden){onFinish();return}
  
  const canvas=document.createElement('canvas');const g=canvas.getContext('2d');
  if(!g||!window.requestAnimationFrame){onFinish();return}
@@ -79,7 +79,15 @@ function assembleInterface(onFinish){
  canvas.setAttribute('aria-hidden','true');canvas.className='assembly-overlay';
  g.scale(dpr,dpr);
  const choices=[['.hero-grid > div:first-child .eyebrow','document.identity'],['.hero-grid h1','research.title'],['.hero-grid h2','research.abstract'],['.hero-grid > div:first-child p:not(.mono)','research.context'],['.hero-grid > div:first-child p.mono','research.authors'],['.hero-links','research.links'],['.terminal','epa.terminal'],['.hero-stats','research.metrics'],['nav','document.navigation'],['#contexto','section.context'],['#dataset','section.dataset'],['#arquitetura','section.architecture'],['#resultados','section.results']];
- const zones=choices.map(([selector,label],i)=>{const el=document.querySelector(selector);if(!el)return null;const r=el.getBoundingClientRect();return {x:Math.max(0,r.left),y:Math.max(0,r.top),w:Math.min(width,r.right)-Math.max(0,r.left),h:Math.min(height,r.bottom)-Math.max(0,r.top),label,i}}).filter(z=>z&&z.w>20&&z.h>16);
+ if(location.hash){
+ const visibleSections=[...document.querySelectorAll('main>section')].filter(el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<height});
+ choices.splice(0,choices.length,['nav','document.navigation']);
+ for(const section of visibleSections){
+   const children=[...section.children].filter(el=>el.getBoundingClientRect().height>16);
+   for(const [i,el] of children.entries())choices.push([el,'section.'+section.id+'.'+String(i+1).padStart(2,'0')]);
+ }
+ }
+ const zones=choices.map(([selector,label],i)=>{const el=typeof selector==='string'?document.querySelector(selector):selector;if(!el)return null;const r=el.getBoundingClientRect();return {x:Math.max(0,r.left),y:Math.max(0,r.top),w:Math.min(width,r.right)-Math.max(0,r.left),h:Math.min(height,r.bottom)-Math.max(0,r.top),label,i}}).filter(z=>z&&z.w>20&&z.h>16);
  if(!zones.length){onFinish();return}
  const header=document.getElementById('introducao').getBoundingClientRect();
  const headerBottom=Math.max(0,Math.min(height,header.bottom));
@@ -120,6 +128,19 @@ function assembleInterface(onFinish){
  deadline=setTimeout(finish,duration+300);raf=requestAnimationFrame(draw);
 }
 tick=0;frame(); // Establish the terminal's final dimensions before measuring zones.
-try{assembleInterface(startTrace)}catch(e){document.querySelector('.assembly-overlay')?.remove();startTrace()}
+function launchAssembly(){
+ try{assembleInterface(startTrace)}catch(e){document.querySelector('.assembly-overlay')?.remove();startTrace()}
+}
+function openDestination(){
+ let id='';try{id=decodeURIComponent(location.hash.slice(1))}catch(e){}
+ const destination=id.startsWith('mod-')&&document.getElementById(id)?document.getElementById('module-panel'):document.getElementById(id);
+ if(destination){
+   destination.scrollIntoView({behavior:'instant',block:'start'});
+ }
+ // Allow native fragment positioning and the layout to settle before measuring.
+ requestAnimationFrame(()=>requestAnimationFrame(launchAssembly));
+}
+if(location.hash){if(document.readyState==='complete')openDestination();else window.addEventListener('load',openDestination,{once:true})}
+else launchAssembly();
 
 </script></body></html>
