@@ -449,7 +449,7 @@ function assembleInterface(onFinish){
     }
    }
    function walk(el,clip,background){
-    if(skip.has(el.tagName)||el===canvas||el.id==='ansi-screen'||el.hidden)return;
+    if(skip.has(el.tagName.toUpperCase())||el===canvas||el.id==='ansi-screen'||el.hidden)return;
     const rect=el.getBoundingClientRect();
     // Prune offscreen subtrees before expensive range calculations.
     const clipped=intersect(rect,clip);
