@@ -22,22 +22,151 @@ figure{border-top:0}
 @media(max-width:800px){main>section{padding-block:28px}.module-nav{border-bottom:0}.grid .card,.grid .card+.card{border:0;padding:10px 0}}
 .assembly-overlay{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1000;pointer-events:none;display:block;transform:translateZ(0);-webkit-transform:translateZ(0)}
 @media print,(prefers-reduced-motion:reduce){.assembly-overlay{display:none}}
-</style></head><body><header id="introducao"><div class="hero-grid"><div><div class="eyebrow">UNICSUL / CIÊNCIA DA COMPUTAÇÃO / TGI II · 2026</div><h1>EduPredict</h1><h2 style="color:#e7eeee">Predição do Desempenho Acadêmico por Aprendizado de Máquina com Validação Experimental e Estudos Retrospectivos</h2><p>Modelagem preditiva do desempenho acadêmico a partir de avaliações parciais e históricos longitudinais.</p><p class="mono" style="font-size:12px">Carlos Eduardo Franco Gabriel · Miguel Ferreira Palmieri Souza Rocha<br>Orientação: Prof. Me. João Roberto Ursino da Cruz</p><div class="hero-links"><a href="#arquitetura">Arquitetura</a><a href="#resultados">Resultados</a><a href="#publicacoes">Publicações</a></div></div><div class="terminal"><div class="termbar"><span>EPA / RESEARCH TRACE</span><span>ARCHITECTURE</span></div><pre id="ansi-screen" aria-hidden="true">ATLAS → GENESIS → CORE / MAPA → LUPA</pre></div></div><div class="hero-stats"><div><strong>8.640</strong><span>registros sintéticos</span></div><div><strong>0,9041</strong><span>Macro-F1 · RF P0/B N3</span></div><div><strong>2</strong><span>participantes reais · retrospectiva</span></div></div></header><nav aria-label="Seções"><a href="#contexto">Contexto</a><a href="#dataset">Dados</a><a href="#metodologia">Método</a><a href="#arquitetura">Arquitetura</a><a href="#validacao">Validação</a><a href="#resultados">Resultados</a><a href="#retrospectivos">Retrospectivas</a><a href="#evidencias">Evidências</a><a href="#conclusoes">Conclusões</a><a href="#publicacoes">Fontes</a></nav><main>
-<section id="contexto"><h2>01 · Contexto educacional</h2><div class="grid"><div class="card"><span class="number">27%</span>Estudantes brasileiros com proficiência mínima em matemática no PISA 2022; média OCDE: 69%.</div><div class="card"><span class="number">178 dias</span>Fechamento completo de escolas brasileiras em 2020.</div><div class="card"><span class="number">56%</span>Docentes brasileiros dos anos finais do fundamental relataram uso profissional de IA no TALIS 2024.</div></div><p>A identificação antecipada de dificuldades acadêmicas é o problema central da pesquisa.</p></section>
-<section id="dataset"><h2>02 · Bases e evolução da pesquisa</h2><div class="grid"><div class="card"><h3>TGI I</h3><span class="number">1.201</span>Estudantes · 15.613 registros acadêmicos. Fase inicial, distinta dos protocolos atuais.</div><div class="card"><h3>GENESIS v2</h3><span class="number">8.640</span>Registros avaliativos sintéticos · 40 estudantes.</div><div class="card"><h3>Estudos reais</h3><span class="number">2</span>Participantes retrospectivos, sob autorização e confidencialidade.</div></div></section>
-<section id="evolucao"><h2>Evolução da pesquisa</h2><div class="timeline"><div><b>01 / TGI I</b><p>Classificação de desempenho e desenho inicial.</p></div><div><b>02 / GENESIS</b><p>Trajetórias sintéticas longitudinais e recortes avaliativos.</p></div><div><b>03 / P0–P1</b><p>Validação agrupada, temporal e robustez. Evidências congeladas em 17/11/2026.</p></div><div><b>04 / N4</b><p>Estudos retrospectivos de regressão e transferência.</p></div></div></section><section id="metodologia"><h2>03 · Metodologia</h2><div class="flow"><span>Dados acadêmicos</span> → <span>Atributos disponíveis no corte</span> → <span>Treino e validação</span> → <span>Predição</span> → <span>Interpretação</span></div><p>Os cortes N1, N2 e N3 representam momentos de observação durante o ano letivo. A engenharia de atributos respeita a disponibilidade temporal, evitando utilizar informações posteriores ao instante da previsão. A classificação considera aprovação, recuperação e reprovação.</p></section>
-<section id="arquitetura"><h2>04 · Arquitetura do EPA</h2><p>Arquitetura conceitual e responsabilidades dos módulos.</p><div class="module-layout"><div class="module-nav" aria-label="Módulos EPA" id="module-nav"></div><article class="module-panel" id="module-panel" aria-live="polite"></article></div><div class="diagram"><pre>ATLAS ──→ GENESIS ──→ CORE ENGINE / MAPA ──→ LUPA
+/* Article reader — editorial hierarchy, stable fragment IDs */
+:root{--ink:#222c34;--navy:#173845;--paper:#fff}
+body{font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.72}
+header,nav,button,select,.mono,.eyebrow,.module-nav,.filters,figcaption,.source,table,.timeline b,.hero-stats,.reader-label,.publication-meta,.keywords{font-family:Arial,Helvetica,sans-serif}
+header h1,.terminal,.terminal pre,.termbar{font-family:ui-monospace,Consolas,monospace}
+header h1{font-size:clamp(38px,6vw,70px)}
+header h2{font-size:clamp(20px,2.3vw,28px)}
+header .hero-grid{max-width:1250px;margin-inline:auto;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+header .hero-stats{max-width:1250px;margin-inline:auto}
+.reader-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:56px;max-width:1260px;padding:0 32px;margin:0 auto;align-items:start}
+.reader-index{position:sticky;top:20px;padding:35px 0 20px;align-self:start;min-width:0}
+.reader-label{font-size:12px;color:#68767d;letter-spacing:.08em;text-transform:uppercase;font-weight:700;margin:0 0 12px}
+.reader-index nav{position:static;display:flex;flex-direction:column;align-items:stretch;gap:1px;background:transparent;border:0;box-shadow:none;white-space:normal;overflow:visible;padding:0}
+.reader-index nav a{font-size:13px;line-height:1.35;font-weight:500;padding:7px 10px;color:#465762;text-decoration:none;border-left:2px solid transparent}
+.reader-index nav a[aria-current="location"]{border-left-color:#a96a2f;color:#173845;font-weight:700;background:#f3f5f5}
+.reader-index .index-toggle{display:none}
+main{width:100%;max-width:none;min-width:0;padding:32px 0 70px}
+main>section{padding:22px 0 35px;margin:0}
+main>section+section{margin-top:5px}
+h2{font-family:Arial,Helvetica,sans-serif;font-size:clamp(24px,2.7vw,30px);line-height:1.25;letter-spacing:-.025em;font-weight:650;margin:0 0 18px}
+h3{font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:1.4;font-weight:650;letter-spacing:-.01em}
+p{max-width:76ch;margin:0 0 1em}
+main section>p:first-of-type{margin-top:12px}
+.abstract{font-size:18px;line-height:1.75}
+.keywords{font-size:13px;color:#53636a;line-height:1.5}
+.article-lede{font-family:Georgia,"Times New Roman",serif;font-size:19px;line-height:1.65}
+.article-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:24px 0}
+.article-metrics>div{min-width:0}
+.article-metrics strong{display:block;font:600 28px/1.2 ui-monospace,Consolas,monospace;color:#173845;letter-spacing:-.04em}
+.article-metrics span{display:block;font:13px/1.45 Arial,Helvetica,sans-serif;color:#485962;margin-top:5px}
+.article-data{overflow-x:auto;margin:20px 0}
+.article-data table{font-size:14px;min-width:480px}
+.article-data th{font-size:13px;color:#263b45;background:#f1f4f4}
+.article-data td,.article-data th{padding:11px 12px;vertical-align:top}
+.module-layout{grid-template-columns:180px minmax(0,1fr);gap:12px}
+.module-panel{padding:16px 0 16px 14px}
+.module-panel h3{font-size:23px}
+.module-panel dl{grid-template-columns:82px minmax(0,1fr)}
+.module-nav button{font-size:12px;padding:10px 7px}
+.diagram{background:#f5f7f7}
+.diagram pre{font-size:12px}
+.explorer{grid-template-columns:195px minmax(0,1fr);gap:18px}
+.filters{padding-right:13px}
+.figure-grid{gap:20px}
+figure{min-width:0}
+figure h3{font-size:16px}
+figure svg{width:100%;height:auto}
+figure details{font-family:Arial,Helvetica,sans-serif;font-size:13px}
+figure figcaption{margin-top:10px;line-height:1.5}
+.figure-grid figure:last-child{max-width:650px}
+.evidence-table{border-top:0}
+.evidence-table table{table-layout:fixed}
+.evidence-table th:first-child{width:95px}
+.hash{font-size:11px;word-break:break-all}
+.publication-list{display:grid;gap:28px;margin:24px 0}
+.publication{display:grid;grid-template-columns:130px minmax(0,1fr);gap:22px;align-items:start}
+.publication .publication-cover{display:block;width:100%;height:auto;border:1px solid #d5dddf;background:#f3f5f5}
+.publication-cover[hidden]{display:none}
+.publication h3{margin:0 0 8px}
+.publication-meta{font-size:13px;color:#586872;margin-bottom:8px}
+.publication-actions{display:flex;gap:16px;flex-wrap:wrap;font:600 14px Arial,Helvetica,sans-serif;margin-top:12px}
+.publication-actions a{color:#175969;text-decoration:underline;text-underline-offset:3px}
+.publication-actions[hidden]{display:none}
+.publication-status{font:13px Arial,Helvetica,sans-serif;color:#52616a}
+.pub-file-placeholder{display:grid;place-items:center;aspect-ratio:3/4;background:#f2f5f5;color:#173845;font:600 13px Arial,Helvetica,sans-serif;border:1px solid #d5dddf;text-align:center}
+.pub-file-placeholder[hidden]{display:none}
+.reader-links{display:flex;flex-wrap:wrap;gap:16px;font:600 14px Arial,Helvetica,sans-serif}
+section{scroll-margin-top:0}
+#module-panel{scroll-margin-top:0}
+@media(min-width:901px){html{scroll-padding-top:30px}.reader-index nav a{overflow-wrap:normal}}
+@media(max-width:900px){
+ html{scroll-padding-top:66px}
+ header{padding:28px 20px 30px}
+ header .hero-grid{grid-template-columns:minmax(0,1fr);gap:24px}
+ header h1{font-size:clamp(38px,10vw,54px);line-height:1.05;margin:14px 0}
+ header h2{font-size:20px;line-height:1.35;margin:12px 0}
+ header p{font-size:14px;line-height:1.55}
+ header .eyebrow{font-size:10px;line-height:1.55}
+ .terminal{box-shadow:none;padding:12px;max-width:460px}
+ .terminal pre{font-size:clamp(10px,3vw,13px);min-height:0;margin:12px 0 4px}
+ .hero-stats{gap:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:24px}
+ .hero-stats strong{font-size:clamp(19px,5.5vw,25px)}
+ .hero-stats span{font-size:11px;line-height:1.35;display:block}
+ .reader-layout{display:block;padding:0 20px}
+ .reader-index{top:0;background:#fff;z-index:5;padding:0;margin:0 -20px;box-shadow:0 1px 0 #dce3e5}
+ .reader-index .reader-label{display:none}
+ .reader-index .index-toggle{display:flex;align-items:center;justify-content:space-between;min-height:54px;width:100%;border:0;background:#fff;padding:0 20px;color:#183742;text-align:left;font-size:14px;font-weight:600}
+ .reader-index nav{display:none;padding:8px 20px 14px;max-height:60vh;overflow:auto}
+ .reader-index.is-open nav{display:flex}
+ .reader-index nav a{padding:10px 9px;font-size:14px;min-height:40px}
+ main{padding:24px 0 40px}
+ main>section{padding:20px 0 27px;margin:0}
+ h2{font-size:24px;margin-bottom:14px}
+ body{font-size:16px;line-height:1.68}
+ .abstract,.article-lede{font-size:16px}
+ .article-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ .article-metrics strong{font-size:23px}
+ .article-data table{font-size:13px}
+ .timeline{grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+ .timeline>div{padding:6px 0}
+ .module-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+ .module-nav{display:flex;flex-direction:row;overflow-x:auto;gap:4px;padding:0 0 8px;border:0;scrollbar-width:thin}
+ .module-nav button{white-space:nowrap;flex:none;padding:11px 10px;min-height:44px}
+ .module-nav button[aria-pressed=true]{border-left:0;border-bottom:2px solid #245b67}
+ .module-panel{padding:8px 0}
+ .module-panel h3{font-size:22px}
+ .module-panel dl{grid-template-columns:82px minmax(0,1fr);gap:8px}
+ .module-panel dd{margin:0}
+ .proto-buttons{flex-wrap:nowrap;overflow-x:auto}
+ .proto-buttons button{white-space:nowrap;min-height:44px}
+ .explorer{grid-template-columns:minmax(0,1fr);padding:8px 0}
+ .filters{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;border:0;padding:0}
+ .filters h3,.filters .readout{grid-column:1/-1}
+ .filters label{grid-column:1;font-size:12px;align-self:center;margin:0}
+ .filters select{grid-column:2;min-height:44px}
+ .filters button{grid-column:1/-1;justify-self:start;min-height:40px}
+ .figure-grid{grid-template-columns:minmax(0,1fr);gap:18px}
+ .figure-grid figure:last-child{grid-column:auto}
+ .controls select{min-height:42px}
+ .controls{flex-wrap:wrap}
+ .chart-wrap{min-width:0}
+ .editorial{grid-template-columns:minmax(0,1fr);gap:12px}
+ .publication{grid-template-columns:90px minmax(0,1fr);gap:13px}
+ .publication-actions{gap:12px;font-size:13px}
+ .publication h3{font-size:16px}
+ .evidence-table th:first-child{width:65px}
+}
+@media(max-width:360px){.hero-stats{gap:10px}.publication{grid-template-columns:70px minmax(0,1fr)}.reader-layout{padding-inline:16px}.reader-index{margin-inline:-16px}}
+@media print{.reader-layout{display:block}.reader-index{display:none}main{max-width:none}.publication-actions{display:none}}
+</style></head><body><header id="introducao"><div class="hero-grid"><div><div class="eyebrow">UNICSUL / CIÊNCIA DA COMPUTAÇÃO / TGI II · 2026</div><h1>EduPredict</h1><h2 style="color:#e7eeee">Predição do Desempenho Acadêmico por Aprendizado de Máquina com Validação Experimental e Estudos Retrospectivos</h2><p>Modelagem preditiva do desempenho acadêmico a partir de avaliações parciais e históricos longitudinais.</p><p class="mono" style="font-size:12px">Carlos Eduardo Franco Gabriel · Miguel Ferreira Palmieri Souza Rocha<br>Orientação: Prof. Me. João Roberto Ursino da Cruz</p><div class="hero-links"><a href="#arquitetura">Arquitetura</a><a href="#resultados">Resultados</a><a href="#publicacoes">Artigo e banner</a></div></div><div class="terminal"><div class="termbar"><span>EPA / RESEARCH TRACE</span><span>ARCHITECTURE</span></div><pre id="ansi-screen" aria-hidden="true">ATLAS → GENESIS → CORE / MAPA → LUPA</pre></div></div><div class="hero-stats"><div><strong>8.640</strong><span>registros sintéticos</span></div><div><strong>0,9041</strong><span>Macro-F1 · RF P0/B N3</span></div><div><strong>2</strong><span>participantes reais · retrospectiva</span></div></div></header><div class="reader-layout"><aside class="reader-index" id="reader-index"><p class="reader-label">Sumário</p><button class="index-toggle" id="index-toggle" type="button" aria-expanded="false" aria-controls="article-index"><span>Sumário do artigo</span><span aria-hidden="true">⌄</span></button><nav id="article-index" aria-label="Sumário do artigo"><a href="#resumo">Resumo</a><a href="#contexto">Contexto</a><a href="#dataset">Bases de dados</a><a href="#evolucao">Evolução</a><a href="#metodologia">Método</a><a href="#arquitetura">Arquitetura</a><a href="#validacao">Validação</a><a href="#resultados">Resultados</a><a href="#retrospectivos">Retrospectivas</a><a href="#evidencias">Evidências</a><a href="#conclusoes">Conclusões</a><a href="#publicacoes">Artigo e banner</a></nav></aside><main id="conteudo">
+<section id="resumo"><h2>Resumo</h2><p class="abstract">O EduPredict investiga a previsão de resultados acadêmicos a partir de informações disponíveis em diferentes momentos do ano letivo. A pesquisa combina a evolução dos modelos iniciais, experimentos de classificação em trajetórias sintéticas e estudos retrospectivos com históricos acadêmicos reais de dois estudantes. A metodologia incorpora engenharia de atributos, prevenção de vazamento de dados, validação agrupada e temporal, e análise de robustez. No protocolo temporal sintético, Random Forest alcançou Macro-F1 de 0,9041 no terceiro corte. Os estudos de regressão e calibração longitudinal investigam a estimativa de notas posteriores. O trabalho delimita a viabilidade técnica experimental e preserva a responsabilidade humana na análise pedagógica.</p><p class="keywords"><strong>Palavras-chave:</strong> Aprendizado de Máquina; Mineração de Dados Educacionais; Desempenho Acadêmico; Análise Preditiva; Validação Experimental.</p><div class="reader-links"><a href="#publicacoes">Consultar artigo e pôster</a><a href="#resultados">Consultar resultados</a></div></section><section id="contexto"><h2>1. Introdução e contexto educacional</h2><p class="article-lede">Identificar dificuldades antes do encerramento do ano letivo é um desafio para o acompanhamento pedagógico. O EduPredict investiga a contribuição da análise preditiva nesse contexto.</p><p>No PISA 2022, 27% dos estudantes brasileiros avaliados alcançaram a proficiência mínima em matemática, frente a 69% na média OCDE. O fechamento das escolas em 2020 e a crescente presença de IA no trabalho docente compõem o contexto da pesquisa.</p><div class="article-metrics"><div><strong>27%</strong><span>Proficiência mínima em matemática · PISA 2022</span></div><div><strong>178 dias</strong><span>Fechamento completo das escolas brasileiras em 2020</span></div><div><strong>56%</strong><span>Docentes dos anos finais do Fundamental que relataram uso profissional de IA · TALIS 2024</span></div></div><p class="source">Fontes: OCDE, conforme referências do artigo de 23/11/2026.</p></section>
+<section id="dataset"><h2>2. Bases de dados</h2><p>As três frentes da pesquisa utilizam unidades de observação e objetivos distintos. A base histórica fundamenta a fase inicial; o GENESIS sustenta os experimentos controlados; os estudos retrospectivos investigam a estimativa de notas reais.</p><div class="article-data"><table><thead><tr><th>Base</th><th>Participantes</th><th>Registros</th><th>Finalidade</th></tr></thead><tbody><tr><td>TGI I</td><td>1.201 estudantes</td><td>15.613 registros acadêmicos</td><td>Estudo inicial de classificação</td></tr><tr><td>GENESIS v2</td><td>40 estudantes sintéticos</td><td>8.640 avaliações</td><td>Validação experimental P0/P1</td></tr><tr><td>Retrospectivos</td><td>2 participantes reais</td><td>72 casos disciplina–ano</td><td>Regressão de N4 e calibração</td></tr></tbody></table></div></section>
+<section id="evolucao"><h2>Evolução da pesquisa</h2><div class="timeline"><div><b>01 / TGI I</b><p>Classificação de desempenho e desenho inicial.</p></div><div><b>02 / GENESIS</b><p>Trajetórias sintéticas longitudinais e recortes avaliativos.</p></div><div><b>03 / P0–P1</b><p>Validação agrupada, temporal e robustez. Evidências congeladas em 17/11/2026.</p></div><div><b>04 / N4</b><p>Estudos retrospectivos de regressão e transferência.</p></div></div></section><section id="metodologia"><h2>3. Metodologia</h2><div class="flow"><span>Dados acadêmicos</span> → <span>Atributos disponíveis no corte</span> → <span>Treino e validação</span> → <span>Predição</span> → <span>Interpretação</span></div><p>Os cortes N1, N2 e N3 representam momentos de observação durante o ano letivo. A engenharia de atributos respeita a disponibilidade temporal, evitando utilizar informações posteriores ao instante da previsão. A classificação considera aprovação, recuperação e reprovação.</p></section>
+<section id="arquitetura"><h2>4. Arquitetura do EPA</h2><p>Arquitetura conceitual e responsabilidades dos módulos.</p><div class="module-layout"><div class="module-nav" aria-label="Módulos EPA" id="module-nav"></div><article class="module-panel" id="module-panel" aria-live="polite"></article></div><div class="diagram"><pre>ATLAS ──→ GENESIS ──→ CORE ENGINE / MAPA ──→ LUPA
               │                 │
               └──── evidências ─┴───→ SENTINEL / LEDGER
                                       verificação / auditoria</pre></div><p class="source">Fontes: documentação Atlas/Genesis, Core Engine v0, artigo de 23/11/2026 e manifesto EPIC #77.</p></section>
-<section id="validacao"><h2>05 · Protocolos de validação</h2><div class="proto-buttons" id="proto-buttons"></div><div class="proto-detail" id="proto-detail" aria-live="polite"></div></section>
-<section id="resultados"><h2>06 · Evidências experimentais</h2><p>Resultados dos experimentos sintéticos consolidados em 17/11/2026.</p><div class="explorer"><aside class="filters"><h3>Explorador experimental</h3><label for="exp-proto">PROTOCOLO</label><select id="exp-proto"><option>A</option><option>B</option><option>C</option><option>P1</option></select><label for="exp-metric">MÉTRICA</label><select id="exp-metric"><option value="f1">Macro-F1</option><option value="rec">Recall de reprovação</option><option value="gap">Gap treino–teste (P1)</option></select><label for="exp-cut">CORTE</label><select id="exp-cut"><option>N1</option><option>N2</option><option selected>N3</option></select><div class="readout" id="exp-readout" aria-live="polite"></div><button data-export="exp-chart">Exportar SVG</button></aside><div class="chart-wrap"><div id="exp-chart"></div><p id="exp-note" class="source"></p></div></div><div class="figure-grid"><figure><h3>Macro-F1 por corte avaliativo</h3><div class="controls"><label>Modelo <select id="model"><option value="rf">Random Forest</option><option value="lr">Regressão Logística</option></select></label><button data-export="f1">Exportar SVG</button></div><div id="f1"></div><figcaption>Fonte: consolidação EPIC #77, P0/P1.</figcaption></figure><figure><h3>Recall de reprovação</h3><div class="controls"><label>Modelo <select id="recmodel"><option value="rf">Random Forest</option><option value="lr">Regressão Logística</option></select></label><button data-export="recall">Exportar SVG</button></div><div id="recall"></div><figcaption>P0/A: 172 casos disciplina–ano por corte; P0/B: 45. P1 não possui recall por classe.</figcaption></figure><figure><h3>Matriz de confusão · RF · P0/B · N3</h3><button data-export="matrix">Exportar SVG</button><div id="matrix"></div><figcaption>400 observações disciplina–ano; 369 classificações corretas (92,25%). Fonte: artigo, tabela 4.</figcaption></figure></div></section>
-<section id="retrospectivos"><h2>07 · Estudos retrospectivos</h2><div class="editorial"><div><p>Dois participantes reais, 36 casos disciplina–ano por participante. A regressão de N4 é uma tarefa distinta da classificação MAPA. Os dados individuais e gabaritos permanecem privados.</p><div class="diagram"><pre>N1 + N2 + N3  →  regressor  →  N4 estimada
+<section id="validacao"><h2>5. Protocolos de validação</h2><div class="proto-buttons" id="proto-buttons"></div><div class="proto-detail" id="proto-detail" aria-live="polite"></div></section>
+<section id="resultados"><h2>6. Resultados experimentais</h2><p>Resultados dos experimentos sintéticos consolidados em 17/11/2026.</p><div class="explorer"><aside class="filters"><h3>Explorador experimental</h3><label for="exp-proto">PROTOCOLO</label><select id="exp-proto"><option>A</option><option>B</option><option>C</option><option>P1</option></select><label for="exp-metric">MÉTRICA</label><select id="exp-metric"><option value="f1">Macro-F1</option><option value="rec">Recall de reprovação</option><option value="gap">Gap treino–teste (P1)</option></select><label for="exp-cut">CORTE</label><select id="exp-cut"><option>N1</option><option>N2</option><option selected>N3</option></select><div class="readout" id="exp-readout" aria-live="polite"></div><button data-export="exp-chart">Exportar SVG</button></aside><div class="chart-wrap"><div id="exp-chart"></div><p id="exp-note" class="source"></p></div></div><div class="figure-grid"><figure><h3>Macro-F1 por corte avaliativo</h3><div class="controls"><label>Modelo <select id="model"><option value="rf">Random Forest</option><option value="lr">Regressão Logística</option></select></label><button data-export="f1">Exportar SVG</button></div><div id="f1"></div><figcaption>Fonte: consolidação EPIC #77, P0/P1.</figcaption></figure><figure><h3>Recall de reprovação</h3><div class="controls"><label>Modelo <select id="recmodel"><option value="rf">Random Forest</option><option value="lr">Regressão Logística</option></select></label><button data-export="recall">Exportar SVG</button></div><div id="recall"></div><figcaption>P0/A: 172 casos disciplina–ano por corte; P0/B: 45. P1 não possui recall por classe.</figcaption></figure><figure><h3>Matriz de confusão · RF · P0/B · N3</h3><button data-export="matrix">Exportar SVG</button><div id="matrix"></div><figcaption>400 observações disciplina–ano; 369 classificações corretas (92,25%). Fonte: artigo, tabela 4.</figcaption></figure></div></section>
+<section id="retrospectivos"><h2>7. Estudos retrospectivos</h2><div class="editorial"><div><p>Dois participantes reais, 36 casos disciplina–ano por participante. A regressão de N4 é uma tarefa distinta da classificação MAPA. Os dados individuais e gabaritos permanecem privados.</p><div class="diagram"><pre>N1 + N2 + N3  →  regressor  →  N4 estimada
                                   │
                          N4 real (gabarito)
-                         aberto após o ajuste</pre></div></div><div><details open><summary>Benchmark N4 · controle não calibrado</summary><p>Treinamento exclusivamente sintético, comparação com persistência de N3, média N1–N3 e regressores. MAE e RMSE são métricas de erro, não de classificação.</p></details><details><summary>Calibração longitudinal · 2011–2019</summary><p>Adaptador experimental ajusta média e variação dos quatro bimestres com histórico pré-2020. Não constitui um novo gerador definitivo. O gabarito 2020–2022 permanece separado.</p></details><details><summary>Transferência ALN1 ↔ ALN2</summary><p>Calibração com histórico de um participante, avaliação no outro, e inversão do sentido. Os pesos dos modelos continuam treinados em exemplos sintéticos; não é LOSO de modelos treinados em dados reais.</p></details></div></div></section><section id="evidencias"><h2>08 · Registro de evidências</h2><p>Manifesto de integridade dos artefatos experimentais (EPIC #77).</p><div class="evidence-table"><table><thead><tr><th>Artefato</th><th>SHA-256</th></tr></thead><tbody id="hashes"></tbody></table></div><p><a href="https://github.com/Carlosfrancog/EPA-cy/blob/develop/docs/research/EPIC_77_EVIDENCE_MANIFEST_v1.json">Consultar manifesto original ↗</a></p></section>
-<section id="conclusoes"><h2>09 · Contribuições e limites</h2><p>Os experimentos sustentam viabilidade técnica em condições delimitadas. O EduPredict é uma ferramenta de apoio à análise pedagógica, não uma decisão automatizada nem uma comprovação de previsão direta de evasão.</p><h3>Escopo e limitações</h3><ul class="limits"><li>As três bases são distintas. Os resultados P0/P1 são sintéticos; P0/B contém os mesmos 40 estudantes no treino e no teste. P0/C não é identificável e P1 não apresenta recall por classe.</li><li>Os 72 casos retrospectivos correspondem a dois participantes, não a observações humanas independentes. A validade populacional ainda não foi estabelecida.</li><li>ATLAS é um catálogo ilustrativo; Sentinel e Ledger são protótipos. O diagrama e a animação no cabeçalho representam a arquitetura conceitual, não uma execução ao vivo.</li><li>O manifesto identifica os artefatos congelados; não há assinatura digital nem confirmação inequívoca da revisão de código usada na execução original.</li></ul></section>
-<section id="publicacoes"><h2>10 · Fontes científicas</h2><p>Gabriel, C. E. F.; Rocha, M. F. P. S. <i>EduPredict: Predição do Desempenho Acadêmico por Aprendizado de Máquina com Validação Experimental e Estudos Retrospectivos.</i> Universidade Cruzeiro do Sul, 2026.</p><p><a href="https://github.com/Carlosfrancog/EPA-cy/blob/develop/docs/research/EPIC_77_P0_P1_CONSOLIDACAO_2026-11-17.md">Consolidação experimental EPIC #77</a> · <a href="https://github.com/Carlosfrancog/EPA-cy">Repositório EPA</a></p><p>Contexto: OCDE (PISA 2022, fechamento escolar 2020, TALIS 2024); CGI.br (TIC Educação 2024).</p></section></main><footer>EduPredict · Pesquisa acadêmica · 2026</footer>
+                         aberto após o ajuste</pre></div></div><div><details open><summary>Benchmark N4 · controle não calibrado</summary><p>Treinamento exclusivamente sintético, comparação com persistência de N3, média N1–N3 e regressores. MAE e RMSE são métricas de erro, não de classificação.</p></details><details><summary>Calibração longitudinal · 2011–2019</summary><p>Adaptador experimental ajusta média e variação dos quatro bimestres com histórico pré-2020. Não constitui um novo gerador definitivo. O gabarito 2020–2022 permanece separado.</p></details><details><summary>Transferência ALN1 ↔ ALN2</summary><p>Calibração com histórico de um participante, avaliação no outro, e inversão do sentido. Os pesos dos modelos continuam treinados em exemplos sintéticos; não é LOSO de modelos treinados em dados reais.</p></details></div></div></section><section id="evidencias"><h2>8. Registro de evidências</h2><p>Manifesto de integridade dos artefatos experimentais (EPIC #77).</p><div class="evidence-table"><table><thead><tr><th>Artefato</th><th>SHA-256</th></tr></thead><tbody id="hashes"></tbody></table></div><p><a href="https://github.com/Carlosfrancog/EPA-cy/blob/develop/docs/research/EPIC_77_EVIDENCE_MANIFEST_v1.json">Consultar manifesto original ↗</a></p></section>
+<section id="conclusoes"><h2>9. Contribuições e limites</h2><p>Os experimentos sustentam viabilidade técnica em condições delimitadas. O EduPredict é uma ferramenta de apoio à análise pedagógica, não uma decisão automatizada nem uma comprovação de previsão direta de evasão.</p><h3>Escopo e limitações</h3><ul class="limits"><li>As três bases são distintas. Os resultados P0/P1 são sintéticos; P0/B contém os mesmos 40 estudantes no treino e no teste. P0/C não é identificável e P1 não apresenta recall por classe.</li><li>Os 72 casos retrospectivos correspondem a dois participantes, não a observações humanas independentes. A validade populacional ainda não foi estabelecida.</li><li>ATLAS é um catálogo ilustrativo; Sentinel e Ledger são protótipos. O diagrama e a animação no cabeçalho representam a arquitetura conceitual, não uma execução ao vivo.</li><li>O manifesto identifica os artefatos congelados; não há assinatura digital nem confirmação inequívoca da revisão de código usada na execução original.</li></ul></section>
+<section id="publicacoes"><h2>10. Publicações e referências</h2><p>Documentos acadêmicos da etapa atual do EduPredict, em sua versão de leitura e apresentação.</p><div class="publication-list"><article class="publication"><div><img class="publication-cover" data-cover="files/artigo-preview.png" alt="Primeira página do artigo EduPredict" loading="lazy" hidden><div class="pub-file-placeholder">ARTIGO<br>TGI II</div></div><div><h3>EduPredict: Predição do Desempenho Acadêmico por Aprendizado de Máquina com Validação Experimental e Estudos Retrospectivos</h3><p class="publication-meta">Carlos Eduardo Franco Gabriel; Miguel Ferreira Palmieri Souza Rocha. Universidade Cruzeiro do Sul, 2026. Edição com figuras, 23 nov. · 14 páginas.</p><div class="publication-actions" data-publication="files/artigo-edupredict-tgi-ii.pdf" hidden><a href="files/artigo-edupredict-tgi-ii.pdf" target="_blank" rel="noopener">Ler artigo (PDF)</a><a href="files/artigo-edupredict-tgi-ii.pdf" download>Baixar PDF</a></div><p class="publication-status">PDF aguardando publicação.</p></div></article><article class="publication"><div><img class="publication-cover" data-cover="files/banner-preview.png" alt="Pôster científico EduPredict TGI II" loading="lazy" hidden><div class="pub-file-placeholder">PÔSTER<br>TGI II</div></div><div><h3>Pôster científico EduPredict — TGI II</h3><p class="publication-meta">Versão V4 · 90 × 120 cm · QR Codes vetoriais.</p><p>Síntese visual da metodologia, arquitetura, protocolos e resultados apresentados na pesquisa.</p><div class="publication-actions" data-publication="files/banner-edupredict-tgi-ii.pdf" hidden><a href="files/banner-edupredict-tgi-ii.pdf" target="_blank" rel="noopener">Visualizar pôster (PDF)</a><a href="files/banner-edupredict-tgi-ii.pdf" download>Baixar PDF para impressão</a></div><p class="publication-status">PDF aguardando publicação.</p></div></article></div><h3>Documentação e evidências</h3><p><a href="https://github.com/Carlosfrancog/EPA-cy/blob/develop/docs/research/EPIC_77_P0_P1_CONSOLIDACAO_2026-11-17.md">Consolidação experimental EPIC #77</a> · <a href="https://github.com/Carlosfrancog/EPA-cy">Repositório EPA</a> · <a href="https://github.com/Carlosfrancog/EPA-page">EPA-page</a>.</p><p class="source">Contexto educacional: OCDE (PISA 2022, fechamento escolar em 2020 e TALIS 2024); CGI.br (TIC Educação 2024). Referências bibliográficas completas no artigo.</p></section></main></div><footer>EduPredict · Pesquisa acadêmica · 2026</footer>
 <script>
 const scores={rf:[[.749,.8214,.8986],[.77,.8263,.9041],[.7196,.7561,.87]],lr:[[.7554,.8249,.8914],[.7625,.8517,.8914],[.7258,.7748,.849]]},rec={rf:[[52.91,64.53,81.98],[62.22,68.89,82.22]],lr:[[50.58,65.70,77.91],[62.22,75.56,80]]};const colors=['#173b63','#b66a12','#477e8a'];function chart(id,data,max,labels,model){
  const W=640,H=360,L=63,R=33,T=53,B=78, pw=W-L-R,ph=H-T-B, x=i=>L+60+i*(pw-120)/2,y=v=>T+ph*(1-v/max), cs=['#164955','#a35c20','#777f86'],ds=['','7 4','2 4'],fmt=v=>v.toFixed(max===1?4:2).replace('.',',');
@@ -192,4 +321,28 @@ function openDestination(){
 }
 if(location.hash){if(document.readyState==='complete')openDestination();else window.addEventListener('load',openDestination,{once:true})}
 else launchAssembly();
+
+(function(){
+ const index=document.getElementById('reader-index'),toggle=document.getElementById('index-toggle'),nav=document.getElementById('article-index');
+ function closeIndex(){index.classList.remove('is-open');toggle.setAttribute('aria-expanded','false')}
+ toggle.addEventListener('click',function(){const open=index.classList.toggle('is-open');toggle.setAttribute('aria-expanded',String(open))});
+ const links=Array.from(nav.querySelectorAll('a[href^="#"]'));
+ links.forEach(a=>a.addEventListener('click',closeIndex));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeIndex()});
+ let scheduled=false;
+ function syncIndex(){scheduled=false;let current=null;for(const a of links){const el=document.getElementById(a.hash.slice(1));if(el&&el.getBoundingClientRect().top<=110)current=a}
+ links.forEach(a=>{if(a===current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+ }
+ function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(syncIndex)}}
+ window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule,{passive:true});syncIndex();
+ document.querySelectorAll('[data-publication]').forEach(function(el){
+ fetch(el.dataset.publication,{method:'HEAD'}).then(function(response){
+ if(response.ok&&/application\/pdf/i.test(response.headers.get('content-type')||'')){el.hidden=false;el.nextElementSibling.hidden=true}
+ }).catch(function(){});
+ });
+ document.querySelectorAll('[data-cover]').forEach(function(img){
+ img.addEventListener('load',function(){img.hidden=false;img.nextElementSibling.hidden=true});
+ img.src=img.dataset.cover;
+ });
+})();
 </script></body></html>
