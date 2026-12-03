@@ -375,7 +375,7 @@ function startTrace(){
  },650);
 }
 function assembleInterface(onFinish){
- const quick=readingFocus(),duration=quick?480:2600;
+ const quick=readingFocus(),duration=quick?480:650;
  if(reducedMotion.matches){onFinish();return}
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
  if(!g||!window.requestAnimationFrame){onFinish();return}
@@ -397,7 +397,8 @@ function assembleInterface(onFinish){
   canvas.style.width=vw+'px';canvas.style.height=vh+'px';
   const bounds=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.5);
   width=bounds.width||vw;height=bounds.height||vh;
-  const cw=Math.round(width*dpr),ch=Math.round(height*dpr);
+  const pixelRatio=quick?dpr:Math.min(dpr,1.25);
+  const cw=Math.round(width*pixelRatio),ch=Math.round(height*pixelRatio);
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
   g.setTransform(cw/width,0,0,ch/height,0,0);
   let choices=[];
@@ -416,6 +417,19 @@ function assembleInterface(onFinish){
    return {x,y,w:Math.min(width,r.right-bounds.left)-x,h:Math.min(height,r.bottom-bounds.top)-y,label,i};
   }).filter(z=>z&&z.w>12&&z.h>12);
   if(!zones.length)zones=[{x:12,y:12,w:Math.max(1,width-24),h:Math.max(1,height-24),label:'epa.research',i:0}];
+  if(!quick){
+   // A bounded set of glyphs, shared across visible zones. No dense full-screen grid.
+   const total=zones.reduce((sum,z)=>sum+z.w*z.h,0)||1;
+   const budget=window.innerWidth<=900?120:240;
+   let remaining=budget;
+   for(const z of zones){
+    const count=Math.min(remaining,Math.max(1,Math.floor(budget*z.w*z.h/total)));
+    remaining-=count;
+    const cols=Math.max(1,Math.min(Math.ceil(Math.sqrt(count*z.w/z.h)),Math.floor(z.w/12)||1));
+    const rows=Math.max(1,Math.ceil(count/cols));
+    z.glyphs=Array.from({length:count},(_,j)=>({x:z.x+(j%cols+.5)*z.w/cols,y:z.y+(Math.floor(j/cols)+.5)*z.h/rows,seed:(z.i*31+j*7)%chars.length}));
+   }
+  }
   dirty=false;
  }
  function finish(){
@@ -430,7 +444,7 @@ function assembleInterface(onFinish){
   onFinish();
  }
  function motion(){if(reducedMotion.matches)finish()}
- function visibility(){if(!document.hidden){dirty=true;if(start===null){clearTimeout(deadline);deadline=setTimeout(finish,duration+500)}}}
+ function visibility(){if(!document.hidden){dirty=true;if(start===null){clearTimeout(deadline);deadline=setTimeout(finish,duration+150)}}}
  function line(x,y,x2,y2,color){g.strokeStyle=color;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()}
  function draw(now){
   if(finished)return;
@@ -453,26 +467,19 @@ function assembleInterface(onFinish){
     g.save();g.globalCompositeOperation='destination-out';g.globalAlpha=clamp((t-.32)/.68);g.fillStyle='#000';g.fillRect(0,0,width,height);g.restore();
     g.globalAlpha=1;raf=requestAnimationFrame(draw);return;
    }
-   const wash=1-clamp((t-.77)/.23);
+   // Decode only: sparse colored glyphs dissolve into the original DOM.
+   // No wireframe, labels or structural assembly in normal mode.
+   const wash=1-clamp((t-.35)/.65);
    g.globalAlpha=wash;g.fillStyle='#10252d';g.fillRect(0,0,width,height);
-   g.fillStyle='#36545b';for(let x=8;x<width;x+=28)for(let y=8;y<height;y+=28)g.fillRect(x,y,1,1);
+   g.font='11px monospace';g.textBaseline='middle';
+   const phase=Math.floor(elapsed/95);
    for(const z of zones){
-    const {x,y,w,h,label,i}=z,delay=Math.min(i*.018,.17),noise=clamp((t-delay)/.25),assembly=clamp((t-.16-delay)/.27),reveal=clamp((t-.48-delay)/.30);
-    if(noise<=0)continue;
-    g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.font='11px monospace';
-    g.globalAlpha=wash*(1-clamp((t-.37-delay)/.29))*.72;g.fillStyle=colors[i%colors.length];
-    for(let yy=y+12;yy<y+h;yy+=17)for(let xx=x+3;xx<x+w*noise;xx+=12){
-     const n=Math.floor(xx*7+yy*3+elapsed/95+i*11)%chars.length;
-     if((Math.floor(xx)+Math.floor(yy)+i)%6!==0)g.fillText(chars[n],xx,yy)
-    }
-    g.restore();
-    if(assembly>0){
-     g.globalAlpha=wash*(1-reveal);line(x,y,x+w*assembly,y,'#91b9bc');line(x,y,x,y+h*assembly,'#91b9bc');line(x+w,y+h,x+w-w*assembly,y+h,'#5b858b');line(x+w,y+h,x+w,y+h-h*assembly,'#5b858b');
-     g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.font='11px monospace';g.fillStyle='#e0b17a';g.fillText('['+String(i+1).padStart(2,'0')+'] '+label,x+5,y+13);g.restore();
-    }
-    if(reveal>0)g.clearRect(x,y,w*reveal,h);
+    const delay=Math.min(z.i*.012,.12),reveal=clamp((t-.10-delay)/.68);
+    g.globalAlpha=wash*(1-reveal)*.8;g.fillStyle=colors[z.i%colors.length];
+    const edge=z.x+z.w*reveal;
+    for(const glyph of z.glyphs){if(glyph.x>=edge)g.fillText(chars[(glyph.seed+phase)%chars.length],glyph.x,glyph.y)}
+    if(reveal>0)g.clearRect(z.x,z.y,z.w*reveal,z.h);
    }
-   if(t>.70){g.save();g.globalCompositeOperation='destination-out';g.globalAlpha=clamp((t-.70)/.30);g.fillStyle='#000';g.fillRect(0,0,width,height);g.restore()}
    g.globalAlpha=1;raf=requestAnimationFrame(draw);
   }catch(e){finish()}
  }
@@ -484,7 +491,7 @@ function assembleInterface(onFinish){
  else if(reducedMotion.addListener)reducedMotion.addListener(motion);
  stopAssembly=finish;
  measure();g.fillStyle=quick?(document.documentElement.classList.contains('read-warm')?'#f8f5ec':'#fff'):'#10252d';g.fillRect(0,0,width,height);
- deadline=setTimeout(finish,duration+(quick?150:700));raf=requestAnimationFrame(draw);
+ deadline=setTimeout(finish,duration+150);raf=requestAnimationFrame(draw);
 }
 tick=0;frame();
 function launchAssembly(){
