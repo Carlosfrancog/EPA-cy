@@ -418,34 +418,59 @@ function assembleInterface(onFinish){
   }).filter(z=>z&&z.w>12&&z.h>12);
   if(!zones.length)zones=[{x:12,y:12,w:Math.max(1,width-24),h:Math.max(1,height-24),label:'epa.research',i:0}];
   if(!quick){
-   // Decode real text line boxes rather than dimming the viewport.
+   // Cover every visible HTML text fragment; no first-come global glyph/line budget.
+   // One fillText call per line (rather than per glyph) keeps the work bounded
+   // by the actual visible content, even in dense tables.
    decodeLines=[];
-   const budget=window.innerWidth<=900?200:380;
-   let remaining=budget;
-   const targets=document.querySelectorAll('header .eyebrow,header h1,header .authors,header .hero-links a,.reader-index .reader-label,.reader-index nav a,.reader-index .index-toggle,main h2,main h3,main h4,main p,main figcaption');
-   for(const el of targets){
-    if(remaining<=0||decodeLines.length>=32)break;
-    const boundsEl=el.getBoundingClientRect();
-    if(boundsEl.bottom<=bounds.top||boundsEl.top>=bounds.top+height||boundsEl.width<4||boundsEl.height<4)continue;
-    const dark=Boolean(el.closest('header'));
-    const walker=document.createTreeWalker(el,4);
-    let node;
-    while(remaining>0&&decodeLines.length<32&&(node=walker.nextNode())){
-     if(!node.textContent.trim())continue;
-     const range=document.createRange();range.selectNodeContents(node);
-     for(const rect of range.getClientRects()){
-      if(remaining<=0||decodeLines.length>=32)break;
-      const x=Math.max(0,rect.left-bounds.left),y=Math.max(0,rect.top-bounds.top);
-      const w=Math.min(width,rect.right-bounds.left)-x,h=Math.min(height,rect.bottom-bounds.top)-y;
-      if(w<12||h<8)continue;
-      const font=Math.max(12,Math.min(25,Math.round(h*.85))),step=font*.62;
-      const count=Math.min(remaining,Math.max(1,Math.floor(w/step)));
-      const covered=Math.min(w,count*step);
-      decodeLines.push({x,y,w:covered,h,font,step,count,dark,seed:decodeLines.length*13});
-      remaining-=count;
-     }
+   const screen={left:bounds.left,top:bounds.top,right:bounds.left+width,bottom:bounds.top+height};
+   const intersect=(a,b)=>({left:Math.max(a.left,b.left),top:Math.max(a.top,b.top),right:Math.min(a.right,b.right),bottom:Math.min(a.bottom,b.bottom)});
+   const visible=r=>r.right-r.left>1&&r.bottom-r.top>1;
+   const skip=new Set(['SCRIPT','STYLE','NOSCRIPT','TEMPLATE','CANVAS','SVG','IMG','IFRAME','VIDEO','AUDIO','INPUT','SELECT','TEXTAREA']);
+   const rgb=(value,base)=>{
+    const v=(value||'').match(/[\d.]+/g);
+    if(!v||v.length<3)return base;
+    const opacity=v.length>3?Math.max(0,Math.min(1,Number(v[3]))):1;
+    return [0,1,2].map(i=>Math.round(Number(v[i])*opacity+base[i]*(1-opacity)));
+   };
+   const range=document.createRange();
+   function addText(node,clip,bg){
+    if(!node.textContent.trim())return;
+    range.selectNodeContents(node);
+    for(const rect of range.getClientRects()){
+     const box=intersect(rect,clip);
+     if(!visible(box))continue;
+     const x=box.left-bounds.left,y=box.top-bounds.top,w=box.right-box.left,h=box.bottom-box.top;
+     if(w<2||h<5)continue;
+     const font=Math.max(9,Math.min(38,Math.round((rect.bottom-rect.top)*.85)));
+     const count=Math.max(1,Math.ceil(w/(font*.62))),step=w/count,seed=decodeLines.length*13;
+     const frames=Array.from({length:8},(_,phase)=>Array.from({length:count},(_,j)=>chars[(seed+j*7+phase*3)%chars.length]).join(''));
+     const luminance=(.2126*bg[0]+.7152*bg[1]+.0722*bg[2])/255;
+     decodeLines.push({x,y,w,h,font,step,count,seed,frames,dark:luminance<.48,bg:'rgb('+bg.join(',')+')'});
     }
    }
+   function walk(el,clip,background){
+    if(skip.has(el.tagName)||el===canvas||el.id==='ansi-screen'||el.hidden)return;
+    const rect=el.getBoundingClientRect();
+    // Prune offscreen subtrees before expensive range calculations.
+    const clipped=intersect(rect,clip);
+    const style=window.getComputedStyle(el);
+    if(style.display==='none'||style.visibility==='hidden'||Number(style.opacity)===0)return;
+    if(style.display!=='contents'&&!visible(clipped))return;
+    const bg=rgb(style.backgroundColor,background);
+    let childClip=clip;
+    if(/hidden|clip|auto|scroll/.test(style.overflowX||'')||/hidden|clip|auto|scroll/.test(style.overflowY||'')){
+     const content={left:/hidden|clip|auto|scroll/.test(style.overflowX||'')?rect.left:clip.left,right:/hidden|clip|auto|scroll/.test(style.overflowX||'')?rect.right:clip.right,top:/hidden|clip|auto|scroll/.test(style.overflowY||'')?rect.top:clip.top,bottom:/hidden|clip|auto|scroll/.test(style.overflowY||'')?rect.bottom:clip.bottom};
+     childClip=intersect(clip,content);
+     if(!visible(childClip))return;
+    }
+    for(const node of el.childNodes){
+     if(node.nodeType===3)addText(node,childClip,bg);
+     else if(node.nodeType===1)walk(node,childClip,bg);
+    }
+   }
+   const bodyBg=rgb(window.getComputedStyle(document.body).backgroundColor,[255,255,255]);
+   // Sticky sidebars and visible sections are scanned independently, once.
+   for(const el of document.querySelectorAll('body > header,.reader-index,main > section,body > footer'))walk(el,screen,bodyBg);
   }
   dirty=false;
  }
@@ -484,24 +509,23 @@ function assembleInterface(onFinish){
     g.save();g.globalCompositeOperation='destination-out';g.globalAlpha=clamp((t-.32)/.68);g.fillStyle='#000';g.fillRect(0,0,width,height);g.restore();
     g.globalAlpha=1;raf=requestAnimationFrame(draw);return;
    }
-   // Transparent canvas: only text-line fragments are replaced temporarily.
-   // Hold glyphs briefly at full contrast, then resolve from left to right.
+   // No viewport fill: replace each visible text fragment, including table
+   // cells, statistics, notes and navigation. Resolve all regions together.
    const phase=Math.floor(elapsed/75);
    const lightInk=['#175969','#176b62','#5d4b89','#9b561b'];
    for(const z of decodeLines){
-    const delay=Math.min(z.seed*.0008,.10),reveal=clamp((t-.24-delay)/.63);
+    const delay=.08*clamp(z.y/height),reveal=clamp((t-.24-delay)/.63);
     if(reveal>=1)continue;
     const first=Math.min(z.count,Math.floor(z.count*reveal));
-    const edge=z.x+first*z.step;
-    if(edge>=z.x+z.w)continue;
-    g.save();g.beginPath();g.rect(edge,z.y,z.x+z.w-edge,z.h);g.clip();
-    g.globalAlpha=1;g.fillStyle=z.dark?'#10252d':'#fff';
-    g.fillRect(edge,z.y,z.x+z.w-edge,z.h);
+    const edge=z.x+first*z.step,remaining=z.x+z.w-edge;
+    if(remaining<=0)continue;
+    g.save();g.beginPath();g.rect(edge,z.y,remaining,z.h);g.clip();
+    g.globalAlpha=1;g.fillStyle=z.bg;
+    g.fillRect(edge,z.y,remaining,z.h);
     g.font='600 '+z.font+'px monospace';g.textBaseline='middle';
-    for(let j=first;j<z.count;j++){
-     g.fillStyle=z.dark?colors[(j+z.seed)%colors.length]:lightInk[(j+z.seed)%lightInk.length];
-     g.fillText(chars[(z.seed+j*7+phase*3)%chars.length],z.x+j*z.step,z.y+z.h/2);
-    }
+    const palette=z.dark?colors:lightInk;
+    g.fillStyle=palette[(z.seed+phase)%palette.length];
+    g.fillText(z.frames[phase%z.frames.length].slice(first),edge,z.y+z.h/2,remaining);
     g.restore();
    }
    g.globalAlpha=1;raf=requestAnimationFrame(draw);
