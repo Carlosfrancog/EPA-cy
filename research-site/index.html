@@ -375,7 +375,7 @@ function startTrace(){
  },650);
 }
 function assembleInterface(onFinish){
- const quick=readingFocus(),duration=quick?480:650;
+ const quick=readingFocus(),duration=quick?480:820;
  if(reducedMotion.matches){onFinish();return}
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
  if(!g||!window.requestAnimationFrame){onFinish();return}
@@ -384,7 +384,7 @@ function assembleInterface(onFinish){
  const chars='01ABCDEF░▒▓╬┼─│[]{}<>/+=';
  const colors=['#59b9d2','#68cbb1','#a4a5ee','#d0a5ee','#8fc9a0','#e5b569','#9eb3be'];
  const clamp=x=>Math.max(0,Math.min(1,x));
- let width=0,height=0,zones=[],dirty=true,raf=0,deadline=0,finished=false,start=null,lastPaint=-Infinity;
+ let width=0,height=0,zones=[],decodeLines=[],dirty=true,raf=0,deadline=0,finished=false,start=null,lastPaint=-Infinity;
  const viewport=window.visualViewport;
  const cancelEvents=['touchmove','wheel','keydown','hashchange','pagehide'];
  function invalidate(){dirty=true}
@@ -418,16 +418,33 @@ function assembleInterface(onFinish){
   }).filter(z=>z&&z.w>12&&z.h>12);
   if(!zones.length)zones=[{x:12,y:12,w:Math.max(1,width-24),h:Math.max(1,height-24),label:'epa.research',i:0}];
   if(!quick){
-   // A bounded set of glyphs, shared across visible zones. No dense full-screen grid.
-   const total=zones.reduce((sum,z)=>sum+z.w*z.h,0)||1;
-   const budget=window.innerWidth<=900?120:240;
+   // Decode real text line boxes rather than dimming the viewport.
+   decodeLines=[];
+   const budget=window.innerWidth<=900?200:380;
    let remaining=budget;
-   for(const z of zones){
-    const count=Math.min(remaining,Math.max(1,Math.floor(budget*z.w*z.h/total)));
-    remaining-=count;
-    const cols=Math.max(1,Math.min(Math.ceil(Math.sqrt(count*z.w/z.h)),Math.floor(z.w/12)||1));
-    const rows=Math.max(1,Math.ceil(count/cols));
-    z.glyphs=Array.from({length:count},(_,j)=>({x:z.x+(j%cols+.5)*z.w/cols,y:z.y+(Math.floor(j/cols)+.5)*z.h/rows,seed:(z.i*31+j*7)%chars.length}));
+   const targets=document.querySelectorAll('header .eyebrow,header h1,header .authors,header .hero-links a,.reader-index .reader-label,.reader-index nav a,.reader-index .index-toggle,main h2,main h3,main h4,main p,main figcaption');
+   for(const el of targets){
+    if(remaining<=0||decodeLines.length>=32)break;
+    const boundsEl=el.getBoundingClientRect();
+    if(boundsEl.bottom<=bounds.top||boundsEl.top>=bounds.top+height||boundsEl.width<4||boundsEl.height<4)continue;
+    const dark=Boolean(el.closest('header'));
+    const walker=document.createTreeWalker(el,4);
+    let node;
+    while(remaining>0&&decodeLines.length<32&&(node=walker.nextNode())){
+     if(!node.textContent.trim())continue;
+     const range=document.createRange();range.selectNodeContents(node);
+     for(const rect of range.getClientRects()){
+      if(remaining<=0||decodeLines.length>=32)break;
+      const x=Math.max(0,rect.left-bounds.left),y=Math.max(0,rect.top-bounds.top);
+      const w=Math.min(width,rect.right-bounds.left)-x,h=Math.min(height,rect.bottom-bounds.top)-y;
+      if(w<12||h<8)continue;
+      const font=Math.max(12,Math.min(25,Math.round(h*.85))),step=font*.62;
+      const count=Math.min(remaining,Math.max(1,Math.floor(w/step)));
+      const covered=Math.min(w,count*step);
+      decodeLines.push({x,y,w:covered,h,font,step,count,dark,seed:decodeLines.length*13});
+      remaining-=count;
+     }
+    }
    }
   }
   dirty=false;
@@ -467,18 +484,25 @@ function assembleInterface(onFinish){
     g.save();g.globalCompositeOperation='destination-out';g.globalAlpha=clamp((t-.32)/.68);g.fillStyle='#000';g.fillRect(0,0,width,height);g.restore();
     g.globalAlpha=1;raf=requestAnimationFrame(draw);return;
    }
-   // Decode only: sparse colored glyphs dissolve into the original DOM.
-   // No wireframe, labels or structural assembly in normal mode.
-   const wash=1-clamp((t-.35)/.65);
-   g.globalAlpha=wash;g.fillStyle='#10252d';g.fillRect(0,0,width,height);
-   g.font='11px monospace';g.textBaseline='middle';
-   const phase=Math.floor(elapsed/95);
-   for(const z of zones){
-    const delay=Math.min(z.i*.012,.12),reveal=clamp((t-.10-delay)/.68);
-    g.globalAlpha=wash*(1-reveal)*.8;g.fillStyle=colors[z.i%colors.length];
-    const edge=z.x+z.w*reveal;
-    for(const glyph of z.glyphs){if(glyph.x>=edge)g.fillText(chars[(glyph.seed+phase)%chars.length],glyph.x,glyph.y)}
-    if(reveal>0)g.clearRect(z.x,z.y,z.w*reveal,z.h);
+   // Transparent canvas: only text-line fragments are replaced temporarily.
+   // Hold glyphs briefly at full contrast, then resolve from left to right.
+   const phase=Math.floor(elapsed/75);
+   const lightInk=['#175969','#176b62','#5d4b89','#9b561b'];
+   for(const z of decodeLines){
+    const delay=Math.min(z.seed*.0008,.10),reveal=clamp((t-.24-delay)/.63);
+    if(reveal>=1)continue;
+    const first=Math.min(z.count,Math.floor(z.count*reveal));
+    const edge=z.x+first*z.step;
+    if(edge>=z.x+z.w)continue;
+    g.save();g.beginPath();g.rect(edge,z.y,z.x+z.w-edge,z.h);g.clip();
+    g.globalAlpha=1;g.fillStyle=z.dark?'#10252d':'#fff';
+    g.fillRect(edge,z.y,z.x+z.w-edge,z.h);
+    g.font='600 '+z.font+'px monospace';g.textBaseline='middle';
+    for(let j=first;j<z.count;j++){
+     g.fillStyle=z.dark?colors[(j+z.seed)%colors.length]:lightInk[(j+z.seed)%lightInk.length];
+     g.fillText(chars[(z.seed+j*7+phase*3)%chars.length],z.x+j*z.step,z.y+z.h/2);
+    }
+    g.restore();
    }
    g.globalAlpha=1;raf=requestAnimationFrame(draw);
   }catch(e){finish()}
@@ -490,7 +514,7 @@ function assembleInterface(onFinish){
  if(reducedMotion.addEventListener)reducedMotion.addEventListener('change',motion);
  else if(reducedMotion.addListener)reducedMotion.addListener(motion);
  stopAssembly=finish;
- measure();g.fillStyle=quick?(document.documentElement.classList.contains('read-warm')?'#f8f5ec':'#fff'):'#10252d';g.fillRect(0,0,width,height);
+ measure();if(quick){g.fillStyle=document.documentElement.classList.contains('read-warm')?'#f8f5ec':'#fff';g.fillRect(0,0,width,height)}
  deadline=setTimeout(finish,duration+150);raf=requestAnimationFrame(draw);
 }
 tick=0;frame();
